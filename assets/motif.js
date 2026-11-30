@@ -39,6 +39,9 @@
        {type:'spine', x}               with hollow: one gold squiggle down corner column x, through the
                                        inside of a shape (e.g. the line between a brain's hemispheres)
        {type:'chain', points:[[x,y],…]} corners stepping diagonally through the points (a ribbon)
+       {type:'ring', x, y, r:[…]}      concentric gold rings round the corner (x, y), one per radius in r
+                                       (in tiles), each one continuous loop. Add a dot at (x, y) for a
+                                       bullseye; keep radii at least 3 apart so the rings stay separate.
      Negative x or y count from the opposite edge.
 */
 (function () {
@@ -103,6 +106,28 @@
           if (!have[kk] && q[0] > 0 && q[1] > 0 && q[0] < cols && q[1] < rows) { have[kk] = 1; pts.push(q); }
         }
         pts.forEach(function (pt) { add(pt[0], pt[1]); });
+        return;
+      }
+      if (sh.type === 'ring') {
+        /* Each ring is a closed diagonal ribbon: corners stepping one tile at a time round the circle,
+           all of the centre's parity, so the ring draws as one continuous gold loop. */
+        var cx0 = X(sh.x), cy0 = Y(sh.y), pr = (cx0 + cy0) & 1;
+        (sh.r || []).forEach(function (R) {
+          var n = Math.max(8, Math.round(R * 8)), cur = null, first = null;
+          for (var t = 0; t <= n; t++) {
+            var ang = 2 * Math.PI * (t % n) / n, ti = Math.round(cx0 + R * Math.cos(ang)), tj = Math.round(cy0 + R * Math.sin(ang));
+            if (((ti + tj) & 1) !== pr) ti += (cx0 + R * Math.cos(ang) > ti ? 1 : -1);
+            if (!cur) { cur = [ti, tj]; first = cur.slice(); add(ti, tj); continue; }
+            var g = 0;
+            while ((cur[0] !== ti || cur[1] !== tj) && g++ < 50) {
+              var dx = ti - cur[0], dy = tj - cur[1];
+              /* a pure horizontal or vertical gap is crossed as a zigzag that bulges outward */
+              var ox = cur[0] - cx0, oy = cur[1] - cy0;
+              var sx = dx ? (dx > 0 ? 1 : -1) : (ox >= 0 ? 1 : -1), sy = dy ? (dy > 0 ? 1 : -1) : (oy >= 0 ? 1 : -1);
+              cur = [cur[0] + sx, cur[1] + sy]; add(cur[0], cur[1]);
+            }
+          }
+        });
         return;
       }
       if (sh.type === 'chain') {
