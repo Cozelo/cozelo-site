@@ -350,13 +350,6 @@ h3{font-size:clamp(1.2rem,1.6vw,1.45rem); font-weight:700; line-height:1.15; let
    at most one per page; recurring elements (the closing contact section) use the same design. */
 .jx{display:block; overflow:hidden; pointer-events:none}
 .jx svg{display:block}
-.jx--await .m-main{stroke-dasharray:1; stroke-dashoffset:1}
-.jx--await .m-pop{opacity:0}
-.jx--draw .m-main{stroke-dasharray:1; stroke-dashoffset:1; animation:jx-draw 2.6s var(--ease) forwards}
-.jx--draw .m-pop{opacity:0; transform-box:fill-box; transform-origin:center;
-  animation:jx-pop .45s var(--ease) forwards; animation-delay:calc(2.5s + var(--i, 0) * .2s)}
-@keyframes jx-draw{to{stroke-dashoffset:0}}
-@keyframes jx-pop{from{opacity:0; transform:scale(.4)}to{opacity:1; transform:scale(1)}}
 
 /* Closing contact section, identical on every page: the gold ribbon runs down toward the heading,
    with a second gold circle beside it (two parties starting a conversation). */

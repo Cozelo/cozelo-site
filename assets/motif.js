@@ -16,29 +16,29 @@
      data-narrow-media media query that switches data-opts-narrow on instead of the 700px width rule
                        (for a field whose shape changes with the page layout, e.g. side panel to strip)
      data-span-from, data-span-to, data-span-x, data-span-gap   see place() below
-     data-draw     load | scroll               (draw the gold line in once; only when the gold is one
-                                                continuous line, and never under reduced motion)
-     data-pop      with data-draw: draw the longest gold line, then pop the other gold shapes in
    data-opts
-     tile    tile size in px (default 40)
-     fluid   reference width in px: below it the tile shrinks in proportion, so the composition
-             keeps its proportions in a narrower field (never grows above tile)
-     fit     true: adjust the tile so whole tiles span the width (clean edges, no fade needed)
-     rowsMax shrink the tile so at least this many tiles fit the height
-     rows    with fit: set the element's height to this many tiles
+     (tile size is fixed site-wide, see tileSize(); fields do not set their own)
+     rows    set the element's height to this many tiles
      anchor  left | right   which edge shape x-coordinates count from (default left)
      anchorY top | bottom   which edge shape y-coordinates count from (default top)
      thin, thick   stroke widths as a share of the tile (navy lines, gold lines)
      hollow  true: only the gold shapes' outer outline is drawn in gold; the tiles inside keep their
              random squiggles, drawn in pale gold, instead of the rows of navy circles
+     motion  true: the navy tiles that touch no gold turn a quarter now and then (never under
+             reduced motion, and only while the field is on screen)
      shapes  list of gold shapes in tile units, measured from the anchored edges:
        {type:'rect', x, y, w|x2, h, holes} every corner of one parity in the box (a pillar, a slab);
                                        holes:n turns n of the circles inside it gold
        {type:'blob', x, y, n, seed}    n corners grown outward one at a time from (x, y) (organic)
-       {type:'dot', x, y}              a single corner: a small gold circle
+       {type:'dot', x, y, snap}        a single corner: a small gold circle (snap: true keeps it on the same
+                                       corner parity as the other shapes, so it never tangles with them)
        {type:'spine', x}               with hollow: one gold squiggle down corner column x, through the
                                        inside of a shape (e.g. the line between a brain's hemispheres)
        {type:'chain', points:[[x,y],…]} corners stepping diagonally through the points (a ribbon)
+       {type:'ring', x, y, r:[[r0,r1],…]} concentric gold rings round the corner (x, y): each a band of
+                                       corners between radii r0 and r1 (in tiles, at least 1.5 apart so
+                                       the band holds together; leave 2 between bands). Add a dot at
+                                       (x, y) for a bullseye.
      Negative x or y count from the opposite edge.
 */
 (function () {
@@ -72,7 +72,7 @@
     function add(i, j) { if (i >= 0 && j >= 0 && i <= cols && j <= rows) set[i + ',' + j] = 1; }
     function snap(i, j) { var q = (i + j) & 1; if (P === null) P = q; return q === P ? i : i + 1; }
     (shapes || []).forEach(function (sh) {
-      if (sh.type === 'dot') { add(X(sh.x), Y(sh.y)); return; }
+      if (sh.type === 'dot') { var dx0 = X(sh.x), dy0 = Y(sh.y); add(sh.snap ? snap(dx0, dy0) : dx0, dy0); return; }
       if (sh.type === 'spine') { (o._spines = o._spines || []).push({ x: X(sh.x) }); return; }
       if (sh.type === 'rect') {
         var ax = X(sh.x), ay = Y(sh.y), bx = X(sh.x) + (o.anchor === 'right' ? -sh.w : sh.w), by = Y(sh.y) + (o.anchorY === 'bottom' ? -sh.h : sh.h);
@@ -105,6 +105,19 @@
         pts.forEach(function (pt) { add(pt[0], pt[1]); });
         return;
       }
+      if (sh.type === 'ring') {
+        /* Each ring is a band of corners between two radii, all of the centre's parity. Its outline is
+           two round gold loops, with the usual navy circles between them. */
+        var cy0 = Y(sh.y), cx0 = snap(X(sh.x), cy0), pr = (cx0 + cy0) & 1;
+        (sh.r || []).forEach(function (band) {
+          var r0 = band[0], r1 = band[1];
+          for (var ri = Math.floor(cx0 - r1); ri <= cx0 + r1; ri++) for (var rj = Math.floor(cy0 - r1); rj <= cy0 + r1; rj++) {
+            var dd = Math.hypot(ri - cx0, rj - cy0);
+            if (((ri + rj) & 1) === pr && dd >= r0 && dd <= r1) add(ri, rj);
+          }
+        });
+        return;
+      }
       if (sh.type === 'chain') {
         var Pt = sh.points.map(function (pt) { return [X(pt[0]), Y(pt[1])]; });
         Pt[0][0] = snap(Pt[0][0], Pt[0][1]);
@@ -123,13 +136,13 @@
     return set;
   }
 
+  /* Every field on a page shares one tile size, so the smallest circle is the same size everywhere on
+     the same screen: 29px, or 20px where the layout goes to one column. */
+  var narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+  function tileSize() { return narrowMQ && narrowMQ.matches ? 20 : 29; }
+
   function junctions(w, h, S, o) {
-    /* fit: stretch the tile so a whole number of tiles spans the width, giving clean edges. */
-    var s = o.tile || 40;
-    if (o.fluid && w < o.fluid) s = s * w / o.fluid;
-    /* rowsMax: shrink the tile so the field is at least this many tiles tall (a shape that must fit the height) */
-    if (o.rowsMax && h / s < o.rowsMax) s = h / o.rowsMax;
-    if (o.fit) s = w / Math.max(1, Math.round(w / s));
+    var s = tileSize();
     var cols = Math.round(w / s) === w / s ? w / s : Math.ceil(w / s), rows = Math.ceil(h / s - 0.001), seed = o.seed || 1;
     var G = corners(o.shapes, cols, rows, o), arcs = [];
     function inG(i, j) { return G[i + ',' + j] === 1; }
@@ -164,8 +177,9 @@
       var T = [x + m, y], B = [x + m, y + s], L = [x, y + m], R = [x + s, y + m];
       /* on the spine, the arcs that make up the squiggle are flagged sp */
       var left = sp && (o._spines || []).some(function (q) { return c === q.x - 1; });
-      if (flip) { arcs.push({ a: T, b: L, ce: [c, r], inn: inn, sp: sp && !left }); arcs.push({ a: B, b: R, ce: [c + 1, r + 1], inn: inn, sp: sp && left }); }
-      else { arcs.push({ a: T, b: R, ce: [c + 1, r], inn: inn, sp: sp && left }); arcs.push({ a: B, b: L, ce: [c, r + 1], inn: inn, sp: sp && !left }); }
+      var tid = r * cols + c;
+      if (flip) { arcs.push({ a: T, b: L, ce: [c, r], inn: inn, sp: sp && !left, t: tid }); arcs.push({ a: B, b: R, ce: [c + 1, r + 1], inn: inn, sp: sp && left, t: tid }); }
+      else { arcs.push({ a: T, b: R, ce: [c + 1, r], inn: inn, sp: sp && left, t: tid }); arcs.push({ a: B, b: L, ce: [c, r + 1], inn: inn, sp: sp && !left, t: tid }); }
     }
     var rad = s / 2, quiet = '', soft = '', spine = '', goldArcs = [];
     function sweep(a, b, ce) { var cx = ce[0] * s, cy = ce[1] * s;
@@ -177,11 +191,17 @@
     arcs.forEach(function (k) { var a = pk(k.a), b = pk(k.b); if (par[a] == null) par[a] = a; if (par[b] == null) par[b] = b; par[find(a)] = find(b); });
     var goldRoot = {}, softRoot = {};
     arcs.forEach(function (k) { if (inG(k.ce[0], k.ce[1]) && !k.inn) goldRoot[find(pk(k.a))] = 1; if (k.inn) softRoot[find(pk(k.a))] = 1; });
+    /* motion: a tile is free to turn when neither of its arcs belongs to a gold or pale-gold line */
+    var busy = {}, moving = {};
+    if (o.motion) arcs.forEach(function (k) { var rt = find(pk(k.a)); if (goldRoot[rt] || softRoot[rt] || k.sp || k.inn) busy[k.t] = 1; });
     arcs.forEach(function (k) {
       if (goldRoot[find(pk(k.a))]) { goldArcs.push(k); return; }
       var seg = 'M' + f1(k.a[0]) + ' ' + f1(k.a[1]) + 'A' + rad + ' ' + rad + ' 0 0 ' + sweep(k.a, k.b, k.ce) + ' ' + f1(k.b[0]) + ' ' + f1(k.b[1]);
+      if (o.motion && !busy[k.t]) { moving[k.t] = (moving[k.t] || '') + seg; return; }
       if (k.sp) spine += seg; else if (softRoot[find(pk(k.a))]) soft += seg; else quiet += seg;
     });
+    var tiles = Object.keys(moving).map(function (t) { var c = t % cols, r = (t - c) / cols;
+      return '<path class="m-t" d="' + moving[t] + '" style="transform-origin:' + f1((c + 0.5) * s) + 'px ' + f1((r + 0.5) * s) + 'px;transition:transform .7s cubic-bezier(.4,0,.2,1)"/>'; }).join('');
 
     /* Trace gold arcs end to end into continuous lines, so each can be drawn in one stroke. */
     var key = function (p) { return Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2); };
@@ -210,15 +230,15 @@
       lines.push({ d: closed ? d + 'Z' : d, n: (d.match(/A/g) || []).length });
     }
     var gid = 'jg' + (++uid), sw = f1(s * (o.thick || 0.13));
-    /* The longest gold line is the main one (it can draw itself in); the rest are secondary
-       (circles), which can pop in once the main line has finished. */
     lines.sort(function (a, b) { return b.n - a.n; });
     var gold = lines.map(function (ln, i) {
-      return '<path class="m-gold ' + (i ? 'm-pop" style="--i:' + (i - 1) : 'm-main"') + '" pathLength="1" d="' + ln.d + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      return '<path class="m-gold" d="' + ln.d + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
     }).join('');
-    return { lines: lines.length, svg: '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + S.gold[0] +
+    return { lines: lines.length, motion: !!tiles, svg: '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + S.gold[0] +
       '"/><stop offset=".55" stop-color="' + S.gold[1] + '"/><stop offset="1" stop-color="' + S.gold[2] + '"/></linearGradient></defs>' +
       '<path d="' + quiet + '" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round"/>' +
+      (tiles ? '<g class="m-tiles" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round">' + tiles + '</g>' : '') +
+
       (soft ? '<path d="' + soft + '" fill="none" stroke="' + S.gold[0] + '" stroke-width="' + f1(s * (o.thin || 0.06) * 1.6) + '" stroke-linecap="round"/>' : '') + gold +
       (spine ? '<path d="' + spine + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round"/>' : '') };
   }
@@ -257,28 +277,29 @@
   function render(el) {
     place(el);
     var o0 = opts(el, el.clientWidth);
-    if (o0.fit && o0.rows) { var ft = el.clientWidth / Math.max(1, Math.round(el.clientWidth / (o0.tile || 40))); el.style.height = Math.round(ft * o0.rows) + 'px'; }
+    if (o0.rows) el.style.height = (tileSize() * o0.rows) + 'px';
     var w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
     if (!w || !h || (el._w === w && el._h === h)) return;
     el._w = w; el._h = h;
     var out = junctions(w, h, SURF[el.getAttribute('data-surface') || 'white'], opts(el, w));
     el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">' + out.svg + '</svg>';
-    var mode = el.getAttribute('data-draw');
-    if (mode && !el._drawn && !reduce && (out.lines === 1 || el.hasAttribute('data-pop'))) {
-      if (mode === 'scroll' && 'IntersectionObserver' in window) {
-        el.classList.add('jx--await');
-        if (!el._io) {
-          el._io = new IntersectionObserver(function (es) {
-            es.forEach(function (en) { if (en.isIntersecting) { el._io.disconnect(); draw(el); } });
-          }, { threshold: 0.45 });
-          el._io.observe(el);
-        }
-      } else draw(el);
-    }
+    if (out.motion && !reduce) spin(el);
   }
-  function draw(el) {
-    el._drawn = true; el.classList.remove('jx--await'); el.classList.add('jx--draw');
-    setTimeout(function () { el.classList.remove('jx--draw'); }, 4400);
+  /* Turn a couple of free tiles a quarter at a time while the field is on screen. */
+  function spin(el) {
+    if (el._spin) clearInterval(el._spin);
+    if (!el._vis && 'IntersectionObserver' in window) {
+      el._vis = { on: true };
+      new IntersectionObserver(function (es) { el._vis.on = es[0].isIntersecting; }).observe(el);
+    }
+    var ts = el.querySelectorAll('.m-t');
+    el._spin = setInterval(function () {
+      if (document.hidden || (el._vis && !el._vis.on) || !ts.length) return;
+      for (var i = 0; i < 2; i++) {
+        var t = ts[Math.floor(Math.random() * ts.length)], a = (+t.getAttribute('data-a') || 0) + 90;
+        t.setAttribute('data-a', a); t.style.transform = 'rotate(' + a + 'deg)';
+      }
+    }, 650);
   }
 
   var els = [].slice.call(document.querySelectorAll('[data-motif="junctions"]'));
