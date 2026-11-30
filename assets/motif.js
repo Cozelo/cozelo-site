@@ -16,16 +16,9 @@
      data-narrow-media media query that switches data-opts-narrow on instead of the 700px width rule
                        (for a field whose shape changes with the page layout, e.g. side panel to strip)
      data-span-from, data-span-to, data-span-x, data-span-gap   see place() below
-     data-draw     load | scroll               (draw the gold line in once; only when the gold is one
-                                                continuous line, and never under reduced motion)
-     data-pop      with data-draw: draw the longest gold line, then pop the other gold shapes in
    data-opts
-     tile    tile size in px (default 40)
-     fluid   reference width in px: below it the tile shrinks in proportion, so the composition
-             keeps its proportions in a narrower field (never grows above tile)
-     fit     true: adjust the tile so whole tiles span the width (clean edges, no fade needed)
-     rowsMax shrink the tile so at least this many tiles fit the height
-     rows    with fit: set the element's height to this many tiles
+     (tile size is fixed site-wide, see tileSize(); fields do not set their own)
+     rows    set the element's height to this many tiles
      anchor  left | right   which edge shape x-coordinates count from (default left)
      anchorY top | bottom   which edge shape y-coordinates count from (default top)
      thin, thick   stroke widths as a share of the tile (navy lines, gold lines)
@@ -143,13 +136,13 @@
     return set;
   }
 
+  /* Every field on a page shares one tile size, so the smallest circle is the same size everywhere on
+     the same screen: 29px, or 20px where the layout goes to one column. */
+  var narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+  function tileSize() { return narrowMQ && narrowMQ.matches ? 20 : 29; }
+
   function junctions(w, h, S, o) {
-    /* fit: stretch the tile so a whole number of tiles spans the width, giving clean edges. */
-    var s = o.tile || 40;
-    if (o.fluid && w < o.fluid) s = s * w / o.fluid;
-    /* rowsMax: shrink the tile so the field is at least this many tiles tall (a shape that must fit the height) */
-    if (o.rowsMax && h / s < o.rowsMax) s = h / o.rowsMax;
-    if (o.fit) s = w / Math.max(1, Math.round(w / s));
+    var s = tileSize();
     var cols = Math.round(w / s) === w / s ? w / s : Math.ceil(w / s), rows = Math.ceil(h / s - 0.001), seed = o.seed || 1;
     var G = corners(o.shapes, cols, rows, o), arcs = [];
     function inG(i, j) { return G[i + ',' + j] === 1; }
@@ -237,11 +230,9 @@
       lines.push({ d: closed ? d + 'Z' : d, n: (d.match(/A/g) || []).length });
     }
     var gid = 'jg' + (++uid), sw = f1(s * (o.thick || 0.13));
-    /* The longest gold line is the main one (it can draw itself in); the rest are secondary
-       (circles), which can pop in once the main line has finished. */
     lines.sort(function (a, b) { return b.n - a.n; });
     var gold = lines.map(function (ln, i) {
-      return '<path class="m-gold ' + (i ? 'm-pop" style="--i:' + (i - 1) : 'm-main"') + '" pathLength="1" d="' + ln.d + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      return '<path class="m-gold" d="' + ln.d + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
     }).join('');
     return { lines: lines.length, motion: !!tiles, svg: '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + S.gold[0] +
       '"/><stop offset=".55" stop-color="' + S.gold[1] + '"/><stop offset="1" stop-color="' + S.gold[2] + '"/></linearGradient></defs>' +
@@ -286,25 +277,13 @@
   function render(el) {
     place(el);
     var o0 = opts(el, el.clientWidth);
-    if (o0.fit && o0.rows) { var ft = el.clientWidth / Math.max(1, Math.round(el.clientWidth / (o0.tile || 40))); el.style.height = Math.round(ft * o0.rows) + 'px'; }
+    if (o0.rows) el.style.height = (tileSize() * o0.rows) + 'px';
     var w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
     if (!w || !h || (el._w === w && el._h === h)) return;
     el._w = w; el._h = h;
     var out = junctions(w, h, SURF[el.getAttribute('data-surface') || 'white'], opts(el, w));
     el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">' + out.svg + '</svg>';
     if (out.motion && !reduce) spin(el);
-    var mode = el.getAttribute('data-draw');
-    if (mode && !el._drawn && !reduce && (out.lines === 1 || el.hasAttribute('data-pop'))) {
-      if (mode === 'scroll' && 'IntersectionObserver' in window) {
-        el.classList.add('jx--await');
-        if (!el._io) {
-          el._io = new IntersectionObserver(function (es) {
-            es.forEach(function (en) { if (en.isIntersecting) { el._io.disconnect(); draw(el); } });
-          }, { threshold: 0.45 });
-          el._io.observe(el);
-        }
-      } else draw(el);
-    }
   }
   /* Turn a couple of free tiles a quarter at a time while the field is on screen. */
   function spin(el) {
@@ -321,10 +300,6 @@
         t.setAttribute('data-a', a); t.style.transform = 'rotate(' + a + 'deg)';
       }
     }, 650);
-  }
-  function draw(el) {
-    el._drawn = true; el.classList.remove('jx--await'); el.classList.add('jx--draw');
-    setTimeout(function () { el.classList.remove('jx--draw'); }, 4400);
   }
 
   var els = [].slice.call(document.querySelectorAll('[data-motif="junctions"]'));

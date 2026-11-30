@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=3c84e940">
+<link rel="stylesheet" href="/assets/site.css?v=f3c1a54a">
 <style>
 /* ---------- homepage ---------- */
 .home-hero{padding-bottom:clamp(3rem,6vw,5rem)}
@@ -66,6 +66,8 @@
 
 /* Target: concentric gold rings on the right of the navy band, fading in from behind the copy. */
 #approach{position:relative; overflow:hidden}
+/* tall enough for the whole target, with room round it, at the site-wide tile size */
+@media(min-width:901px){#approach{min-height:34rem; display:flex; align-items:center} #approach .inner{width:100%}}
 #approach .inner{position:relative; z-index:1}
 #approach .sec-body.prose{max-width:34rem}
 .jx-target{position:absolute; z-index:0; top:0; bottom:0; right:0; width:50%;
@@ -74,7 +76,7 @@
 @media(max-width:900px){
   /* Phones: the target sits below the copy, full width. */
   #approach{display:flex; flex-direction:column}
-  .jx-target{order:2; position:relative; top:auto; bottom:auto; width:auto; height:180px; margin:2.25rem calc(-1 * var(--gutter)) calc(-1 * clamp(3.5rem, calc(2rem + 4.5vw), 6.5rem));
+  .jx-target{order:2; position:relative; top:auto; bottom:auto; width:auto; height:340px; margin:2.25rem calc(-1 * var(--gutter)) calc(-1 * clamp(3.5rem, calc(2rem + 4.5vw), 6.5rem));
     -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 45%); mask-image:linear-gradient(90deg, transparent 0, #000 45%)}
 }
 
@@ -151,8 +153,8 @@
     <p class="lede">Cozelo turns your AI into an asset<br class="br-wide"> your competitors can&rsquo;t touch.</p>
   </div>
   <div class="jx jx-hero" data-motif="junctions" data-surface="white" data-seed="23" data-narrow-media="(max-width: 900px)"
-       data-opts='{"tile":29,"fluid":870,"motion":true,"shapes":[{"type":"blob","x":0.64,"y":0.32,"n":14,"seed":3},{"type":"blob","x":0.9,"y":0.14,"n":9,"seed":5},{"type":"blob","x":0.91,"y":0.62,"n":8,"seed":11},{"type":"rect","x":0.47,"y":0.08,"w":2,"h":4,"holes":1},{"type":"chain","points":[[0.48,0.98],[0.54,0.84]]},{"type":"blob","x":0.82,"y":0.88,"n":4,"seed":8},{"type":"blob","x":0.97,"y":0.4,"n":5,"seed":2},{"type":"blob","x":0.66,"y":0.86,"n":5,"seed":9},{"type":"blob","x":0.74,"y":0.1,"n":4,"seed":4},{"type":"blob","x":0.4,"y":0.5,"n":4,"seed":6},{"type":"blob","x":0.56,"y":0.62,"n":6,"seed":12},{"type":"dot","x":0.52,"y":0.5,"snap":true},{"type":"dot","x":0.68,"y":0.66,"snap":true},{"type":"dot","x":0.8,"y":0.42,"snap":true},{"type":"dot","x":0.95,"y":0.9,"snap":true},{"type":"dot","x":0.6,"y":0.04,"snap":true},{"type":"dot","x":0.43,"y":0.72,"snap":true},{"type":"dot","x":0.78,"y":0.7,"snap":true}]}'
-       data-opts-narrow='{"tile":22,"fluid":0,"fit":true,"rows":4,"shapes":[{"type":"chain","points":[[10,3],[7,2],[5,1]]},{"type":"blob","x":7,"y":2,"n":3,"seed":5},{"type":"blob","x":15,"y":2,"n":4,"seed":2},{"type":"blob","x":2,"y":2,"n":3,"seed":7},{"type":"dot","x":12,"y":1},{"type":"dot","x":13,"y":3},{"type":"dot","x":4,"y":3}]}'></div>
+       data-opts='{"motion":true,"shapes":[{"type":"blob","x":0.64,"y":0.32,"n":14,"seed":3},{"type":"blob","x":0.9,"y":0.14,"n":9,"seed":5},{"type":"blob","x":0.91,"y":0.62,"n":8,"seed":11},{"type":"rect","x":0.47,"y":0.08,"w":2,"h":4,"holes":1},{"type":"chain","points":[[0.48,0.98],[0.54,0.84]]},{"type":"blob","x":0.82,"y":0.88,"n":4,"seed":8},{"type":"blob","x":0.97,"y":0.4,"n":5,"seed":2},{"type":"blob","x":0.66,"y":0.86,"n":5,"seed":9},{"type":"blob","x":0.74,"y":0.1,"n":4,"seed":4},{"type":"blob","x":0.4,"y":0.5,"n":4,"seed":6},{"type":"blob","x":0.56,"y":0.62,"n":6,"seed":12},{"type":"dot","x":0.52,"y":0.5,"snap":true},{"type":"dot","x":0.68,"y":0.66,"snap":true},{"type":"dot","x":0.8,"y":0.42,"snap":true},{"type":"dot","x":0.95,"y":0.9,"snap":true},{"type":"dot","x":0.6,"y":0.04,"snap":true},{"type":"dot","x":0.43,"y":0.72,"snap":true},{"type":"dot","x":0.78,"y":0.7,"snap":true}]}'
+       data-opts-narrow='{"rows":4,"shapes":[{"type":"chain","points":[[10,3],[7,2],[5,1]]},{"type":"blob","x":7,"y":2,"n":3,"seed":5},{"type":"blob","x":15,"y":2,"n":4,"seed":2},{"type":"blob","x":2,"y":2,"n":3,"seed":7},{"type":"dot","x":12,"y":1},{"type":"dot","x":13,"y":3},{"type":"dot","x":4,"y":3}]}'></div>
 </header>
 
 <section class="band band--light" id="problem">
@@ -169,8 +171,8 @@
 <section class="band band--dark" id="approach">
   <!-- Gold: a target drawn in the Junctions line, a bullseye inside two rings. Work that lands where it should. -->
   <div class="jx jx-target" data-motif="junctions" data-surface="navy" data-seed="5" data-narrow-media="(max-width: 900px)"
-       data-opts='{"tile":24,"rowsMax":17,"anchor":"right","thin":0.07,"thick":0.15,"shapes":[{"type":"dot","x":9,"y":0.5,"snap":true},{"type":"ring","x":9,"y":0.5,"r":[[1.9,3.3],[5,6.6]]}]}'
-       data-opts-narrow='{"tile":12,"rowsMax":17,"anchor":"right","thin":0.07,"thick":0.17,"shapes":[{"type":"dot","x":8,"y":0.5,"snap":true},{"type":"ring","x":8,"y":0.5,"r":[[1.9,3.3],[5,6.6]]}]}'></div>
+       data-opts='{"anchor":"right","thin":0.07,"shapes":[{"type":"dot","x":9,"y":0.5,"snap":true},{"type":"ring","x":9,"y":0.5,"r":[[1.9,3.3],[5,6.6]]}]}'
+       data-opts-narrow='{"anchor":"right","thin":0.07,"shapes":[{"type":"dot","x":8,"y":0.5,"snap":true},{"type":"ring","x":8,"y":0.5,"r":[[1.9,3.3],[5,6.6]]}]}'></div>
   <div class="inner">
     <h2>Less guessing. Less rework.</h2>
     <div class="sec-body prose">
@@ -203,8 +205,8 @@
 
 <section class="band band--shade" id="lets-talk">
   <div class="jx jx-close" data-motif="junctions" data-surface="shade" data-seed="41"
-       data-opts='{"tile":36,"anchorY":"bottom","shapes":[{"type":"chain","points":[[3,5],[3,1]]},{"type":"dot","x":6,"y":2}]}'
-       data-opts-narrow='{"tile":30}'></div>
+       data-opts='{"anchorY":"bottom","shapes":[{"type":"chain","points":[[3,5],[3,1]]},{"type":"dot","x":6,"y":2}]}'
+       data-opts-narrow='{}'></div>
   <div class="inner close-wrap">
     <div>
       <h2 class="close__h">What problem do you want AI to help solve?</h2>
@@ -259,6 +261,6 @@
 </footer>
 
 <script src="/assets/site.js?v=21677f43"></script>
-<script src="/assets/motif.js?v=3ffb3013"></script>
+<script src="/assets/motif.js?v=9ddb1f05"></script>
 </body>
 </html>
