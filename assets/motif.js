@@ -42,11 +42,10 @@
        {type:'spine', x}               with hollow: one gold squiggle down corner column x, through the
                                        inside of a shape (e.g. the line between a brain's hemispheres)
        {type:'chain', points:[[x,y],…]} corners stepping diagonally through the points (a ribbon)
-       {type:'circle', x, y, r:[…]}    true gold circles round the corner (x, y), radii in tiles; the navy
-                                       tiles they cross are left out so each ring sits in clear space
-       {type:'ring', x, y, r:[…]}      concentric gold rings round the corner (x, y), one per radius in r
-                                       (in tiles), each one continuous loop. Add a dot at (x, y) for a
-                                       bullseye; keep radii at least 3 apart so the rings stay separate.
+       {type:'ring', x, y, r:[[r0,r1],…]} concentric gold rings round the corner (x, y): each a band of
+                                       corners between radii r0 and r1 (in tiles, at least 1.5 apart so
+                                       the band holds together; leave 2 between bands). Add a dot at
+                                       (x, y) for a bullseye.
      Negative x or y count from the opposite edge.
 */
 (function () {
@@ -81,7 +80,6 @@
     function snap(i, j) { var q = (i + j) & 1; if (P === null) P = q; return q === P ? i : i + 1; }
     (shapes || []).forEach(function (sh) {
       if (sh.type === 'dot') { var dx0 = X(sh.x), dy0 = Y(sh.y); add(sh.snap ? snap(dx0, dy0) : dx0, dy0); return; }
-      if (sh.type === 'circle') { (o._circles = o._circles || []).push({ x: X(sh.x), y: Y(sh.y), r: sh.r || [] }); return; }
       if (sh.type === 'spine') { (o._spines = o._spines || []).push({ x: X(sh.x) }); return; }
       if (sh.type === 'rect') {
         var ax = X(sh.x), ay = Y(sh.y), bx = X(sh.x) + (o.anchor === 'right' ? -sh.w : sh.w), by = Y(sh.y) + (o.anchorY === 'bottom' ? -sh.h : sh.h);
@@ -115,23 +113,14 @@
         return;
       }
       if (sh.type === 'ring') {
-        /* Each ring is a closed diagonal ribbon: corners stepping one tile at a time round the circle,
-           all of the centre's parity, so the ring draws as one continuous gold loop. */
+        /* Each ring is a band of corners between two radii, all of the centre's parity. Its outline is
+           two round gold loops, with the usual navy circles between them. */
         var cy0 = Y(sh.y), cx0 = snap(X(sh.x), cy0), pr = (cx0 + cy0) & 1;
-        (sh.r || []).forEach(function (R) {
-          var n = Math.max(8, Math.round(R * 8)), cur = null, first = null;
-          for (var t = 0; t <= n; t++) {
-            var ang = 2 * Math.PI * (t % n) / n, ti = Math.round(cx0 + R * Math.cos(ang)), tj = Math.round(cy0 + R * Math.sin(ang));
-            if (((ti + tj) & 1) !== pr) ti += (cx0 + R * Math.cos(ang) > ti ? 1 : -1);
-            if (!cur) { cur = [ti, tj]; first = cur.slice(); add(ti, tj); continue; }
-            var g = 0;
-            while ((cur[0] !== ti || cur[1] !== tj) && g++ < 50) {
-              var dx = ti - cur[0], dy = tj - cur[1];
-              /* a pure horizontal or vertical gap is crossed as a zigzag that bulges outward */
-              var ox = cur[0] - cx0, oy = cur[1] - cy0;
-              var sx = dx ? (dx > 0 ? 1 : -1) : (ox >= 0 ? 1 : -1), sy = dy ? (dy > 0 ? 1 : -1) : (oy >= 0 ? 1 : -1);
-              cur = [cur[0] + sx, cur[1] + sy]; add(cur[0], cur[1]);
-            }
+        (sh.r || []).forEach(function (band) {
+          var r0 = band[0], r1 = band[1];
+          for (var ri = Math.floor(cx0 - r1); ri <= cx0 + r1; ri++) for (var rj = Math.floor(cy0 - r1); rj <= cy0 + r1; rj++) {
+            var dd = Math.hypot(ri - cx0, rj - cy0);
+            if (((ri + rj) & 1) === pr && dd >= r0 && dd <= r1) add(ri, rj);
           }
         });
         return;
@@ -176,13 +165,7 @@
       });
     });
     function inner(c, r) { return o.hollow && In[c + ',' + r] && In[(c + 1) + ',' + r] && In[c + ',' + (r + 1)] && In[(c + 1) + ',' + (r + 1)]; }
-    var circ = o._circles || [];
-    function crossed(c, r) {
-      return circ.some(function (q) { var d = Math.hypot(c + 0.5 - q.x, r + 0.5 - q.y);
-        return q.r.some(function (R) { return Math.abs(d - R) < 0.9; }); });
-    }
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
-      if (circ.length && crossed(c, r)) continue;
       /* flip: arcs round the top-left and bottom-right corners (the band joins TR and BL). */
       var tl = inG(c, r), tr = inG(c + 1, r), bl = inG(c, r + 1), br = inG(c + 1, r + 1), flip, inn = inner(c, r);
       /* spine: a single gold squiggle down a corner column, two tiles wide, through the hollow inside */
@@ -264,8 +247,7 @@
       '"/><stop offset=".55" stop-color="' + S.gold[1] + '"/><stop offset="1" stop-color="' + S.gold[2] + '"/></linearGradient></defs>' +
       '<path d="' + quiet + '" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round"/>' +
       (tiles ? '<g class="m-tiles" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round">' + tiles + '</g>' : '') +
-      circ.map(function (q) { return q.r.map(function (R) { return '<circle class="m-ring" cx="' + f1(q.x * s) + '" cy="' + f1(q.y * s) + '" r="' + f1(R * s) +
-        '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '"/>'; }).join(''); }).join('') +
+
       (soft ? '<path d="' + soft + '" fill="none" stroke="' + S.gold[0] + '" stroke-width="' + f1(s * (o.thin || 0.06) * 1.6) + '" stroke-linecap="round"/>' : '') + gold +
       (spine ? '<path d="' + spine + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round"/>' : '') };
   }
