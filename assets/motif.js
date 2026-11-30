@@ -31,14 +31,19 @@
      thin, thick   stroke widths as a share of the tile (navy lines, gold lines)
      hollow  true: only the gold shapes' outer outline is drawn in gold; the tiles inside keep their
              random squiggles, drawn in pale gold, instead of the rows of navy circles
+     motion  true: the navy tiles that touch no gold turn a quarter now and then (never under
+             reduced motion, and only while the field is on screen)
      shapes  list of gold shapes in tile units, measured from the anchored edges:
        {type:'rect', x, y, w|x2, h, holes} every corner of one parity in the box (a pillar, a slab);
                                        holes:n turns n of the circles inside it gold
        {type:'blob', x, y, n, seed}    n corners grown outward one at a time from (x, y) (organic)
-       {type:'dot', x, y}              a single corner: a small gold circle
+       {type:'dot', x, y, snap}        a single corner: a small gold circle (snap: true keeps it on the same
+                                       corner parity as the other shapes, so it never tangles with them)
        {type:'spine', x}               with hollow: one gold squiggle down corner column x, through the
                                        inside of a shape (e.g. the line between a brain's hemispheres)
        {type:'chain', points:[[x,y],…]} corners stepping diagonally through the points (a ribbon)
+       {type:'circle', x, y, r:[…]}    true gold circles round the corner (x, y), radii in tiles; the navy
+                                       tiles they cross are left out so each ring sits in clear space
        {type:'ring', x, y, r:[…]}      concentric gold rings round the corner (x, y), one per radius in r
                                        (in tiles), each one continuous loop. Add a dot at (x, y) for a
                                        bullseye; keep radii at least 3 apart so the rings stay separate.
@@ -75,7 +80,8 @@
     function add(i, j) { if (i >= 0 && j >= 0 && i <= cols && j <= rows) set[i + ',' + j] = 1; }
     function snap(i, j) { var q = (i + j) & 1; if (P === null) P = q; return q === P ? i : i + 1; }
     (shapes || []).forEach(function (sh) {
-      if (sh.type === 'dot') { add(X(sh.x), Y(sh.y)); return; }
+      if (sh.type === 'dot') { var dx0 = X(sh.x), dy0 = Y(sh.y); add(sh.snap ? snap(dx0, dy0) : dx0, dy0); return; }
+      if (sh.type === 'circle') { (o._circles = o._circles || []).push({ x: X(sh.x), y: Y(sh.y), r: sh.r || [] }); return; }
       if (sh.type === 'spine') { (o._spines = o._spines || []).push({ x: X(sh.x) }); return; }
       if (sh.type === 'rect') {
         var ax = X(sh.x), ay = Y(sh.y), bx = X(sh.x) + (o.anchor === 'right' ? -sh.w : sh.w), by = Y(sh.y) + (o.anchorY === 'bottom' ? -sh.h : sh.h);
@@ -111,7 +117,7 @@
       if (sh.type === 'ring') {
         /* Each ring is a closed diagonal ribbon: corners stepping one tile at a time round the circle,
            all of the centre's parity, so the ring draws as one continuous gold loop. */
-        var cx0 = X(sh.x), cy0 = Y(sh.y), pr = (cx0 + cy0) & 1;
+        var cy0 = Y(sh.y), cx0 = snap(X(sh.x), cy0), pr = (cx0 + cy0) & 1;
         (sh.r || []).forEach(function (R) {
           var n = Math.max(8, Math.round(R * 8)), cur = null, first = null;
           for (var t = 0; t <= n; t++) {
@@ -170,7 +176,13 @@
       });
     });
     function inner(c, r) { return o.hollow && In[c + ',' + r] && In[(c + 1) + ',' + r] && In[c + ',' + (r + 1)] && In[(c + 1) + ',' + (r + 1)]; }
+    var circ = o._circles || [];
+    function crossed(c, r) {
+      return circ.some(function (q) { var d = Math.hypot(c + 0.5 - q.x, r + 0.5 - q.y);
+        return q.r.some(function (R) { return Math.abs(d - R) < 0.9; }); });
+    }
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      if (circ.length && crossed(c, r)) continue;
       /* flip: arcs round the top-left and bottom-right corners (the band joins TR and BL). */
       var tl = inG(c, r), tr = inG(c + 1, r), bl = inG(c, r + 1), br = inG(c + 1, r + 1), flip, inn = inner(c, r);
       /* spine: a single gold squiggle down a corner column, two tiles wide, through the hollow inside */
@@ -189,8 +201,9 @@
       var T = [x + m, y], B = [x + m, y + s], L = [x, y + m], R = [x + s, y + m];
       /* on the spine, the arcs that make up the squiggle are flagged sp */
       var left = sp && (o._spines || []).some(function (q) { return c === q.x - 1; });
-      if (flip) { arcs.push({ a: T, b: L, ce: [c, r], inn: inn, sp: sp && !left }); arcs.push({ a: B, b: R, ce: [c + 1, r + 1], inn: inn, sp: sp && left }); }
-      else { arcs.push({ a: T, b: R, ce: [c + 1, r], inn: inn, sp: sp && left }); arcs.push({ a: B, b: L, ce: [c, r + 1], inn: inn, sp: sp && !left }); }
+      var tid = r * cols + c;
+      if (flip) { arcs.push({ a: T, b: L, ce: [c, r], inn: inn, sp: sp && !left, t: tid }); arcs.push({ a: B, b: R, ce: [c + 1, r + 1], inn: inn, sp: sp && left, t: tid }); }
+      else { arcs.push({ a: T, b: R, ce: [c + 1, r], inn: inn, sp: sp && left, t: tid }); arcs.push({ a: B, b: L, ce: [c, r + 1], inn: inn, sp: sp && !left, t: tid }); }
     }
     var rad = s / 2, quiet = '', soft = '', spine = '', goldArcs = [];
     function sweep(a, b, ce) { var cx = ce[0] * s, cy = ce[1] * s;
@@ -202,11 +215,17 @@
     arcs.forEach(function (k) { var a = pk(k.a), b = pk(k.b); if (par[a] == null) par[a] = a; if (par[b] == null) par[b] = b; par[find(a)] = find(b); });
     var goldRoot = {}, softRoot = {};
     arcs.forEach(function (k) { if (inG(k.ce[0], k.ce[1]) && !k.inn) goldRoot[find(pk(k.a))] = 1; if (k.inn) softRoot[find(pk(k.a))] = 1; });
+    /* motion: a tile is free to turn when neither of its arcs belongs to a gold or pale-gold line */
+    var busy = {}, moving = {};
+    if (o.motion) arcs.forEach(function (k) { var rt = find(pk(k.a)); if (goldRoot[rt] || softRoot[rt] || k.sp || k.inn) busy[k.t] = 1; });
     arcs.forEach(function (k) {
       if (goldRoot[find(pk(k.a))]) { goldArcs.push(k); return; }
       var seg = 'M' + f1(k.a[0]) + ' ' + f1(k.a[1]) + 'A' + rad + ' ' + rad + ' 0 0 ' + sweep(k.a, k.b, k.ce) + ' ' + f1(k.b[0]) + ' ' + f1(k.b[1]);
+      if (o.motion && !busy[k.t]) { moving[k.t] = (moving[k.t] || '') + seg; return; }
       if (k.sp) spine += seg; else if (softRoot[find(pk(k.a))]) soft += seg; else quiet += seg;
     });
+    var tiles = Object.keys(moving).map(function (t) { var c = t % cols, r = (t - c) / cols;
+      return '<path class="m-t" d="' + moving[t] + '" style="transform-origin:' + f1((c + 0.5) * s) + 'px ' + f1((r + 0.5) * s) + 'px;transition:transform .7s cubic-bezier(.4,0,.2,1)"/>'; }).join('');
 
     /* Trace gold arcs end to end into continuous lines, so each can be drawn in one stroke. */
     var key = function (p) { return Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2); };
@@ -241,9 +260,12 @@
     var gold = lines.map(function (ln, i) {
       return '<path class="m-gold ' + (i ? 'm-pop" style="--i:' + (i - 1) : 'm-main"') + '" pathLength="1" d="' + ln.d + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
     }).join('');
-    return { lines: lines.length, svg: '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + S.gold[0] +
+    return { lines: lines.length, motion: !!tiles, svg: '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + S.gold[0] +
       '"/><stop offset=".55" stop-color="' + S.gold[1] + '"/><stop offset="1" stop-color="' + S.gold[2] + '"/></linearGradient></defs>' +
       '<path d="' + quiet + '" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round"/>' +
+      (tiles ? '<g class="m-tiles" fill="none" stroke="' + S.line + '" stroke-width="' + f1(s * (o.thin || 0.06)) + '" stroke-linecap="round">' + tiles + '</g>' : '') +
+      circ.map(function (q) { return q.r.map(function (R) { return '<circle class="m-ring" cx="' + f1(q.x * s) + '" cy="' + f1(q.y * s) + '" r="' + f1(R * s) +
+        '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '"/>'; }).join(''); }).join('') +
       (soft ? '<path d="' + soft + '" fill="none" stroke="' + S.gold[0] + '" stroke-width="' + f1(s * (o.thin || 0.06) * 1.6) + '" stroke-linecap="round"/>' : '') + gold +
       (spine ? '<path d="' + spine + '" fill="none" stroke="url(#' + gid + ')" stroke-width="' + sw + '" stroke-linecap="round"/>' : '') };
   }
@@ -288,6 +310,7 @@
     el._w = w; el._h = h;
     var out = junctions(w, h, SURF[el.getAttribute('data-surface') || 'white'], opts(el, w));
     el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" focusable="false">' + out.svg + '</svg>';
+    if (out.motion && !reduce) spin(el);
     var mode = el.getAttribute('data-draw');
     if (mode && !el._drawn && !reduce && (out.lines === 1 || el.hasAttribute('data-pop'))) {
       if (mode === 'scroll' && 'IntersectionObserver' in window) {
@@ -300,6 +323,22 @@
         }
       } else draw(el);
     }
+  }
+  /* Turn a couple of free tiles a quarter at a time while the field is on screen. */
+  function spin(el) {
+    if (el._spin) clearInterval(el._spin);
+    if (!el._vis && 'IntersectionObserver' in window) {
+      el._vis = { on: true };
+      new IntersectionObserver(function (es) { el._vis.on = es[0].isIntersecting; }).observe(el);
+    }
+    var ts = el.querySelectorAll('.m-t');
+    el._spin = setInterval(function () {
+      if (document.hidden || (el._vis && !el._vis.on) || !ts.length) return;
+      for (var i = 0; i < 2; i++) {
+        var t = ts[Math.floor(Math.random() * ts.length)], a = (+t.getAttribute('data-a') || 0) + 90;
+        t.setAttribute('data-a', a); t.style.transform = 'rotate(' + a + 'deg)';
+      }
+    }, 650);
   }
   function draw(el) {
     el._drawn = true; el.classList.remove('jx--await'); el.classList.add('jx--draw');
