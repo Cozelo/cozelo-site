@@ -47,8 +47,8 @@
 .home-hero{position:relative; overflow:hidden}
 .home-hero .inner{position:relative; z-index:1}
 @media(min-width:901px){
-  .home-hero h1{font-size:clamp(2.5rem,4.1vw,3.75rem); max-width:23ch}
-  .home-hero .lede{max-width:31rem}
+  .home-hero h1{font-size:clamp(3.25rem,5.6vw,5.5rem); line-height:1.02; letter-spacing:-.035em; max-width:none}
+  .home-hero .lede{font-size:clamp(1.35rem,1.6vw,1.6rem); max-width:34rem; margin-top:1.75rem}
   .home-hero{min-height:min(40rem,74vh); display:flex; align-items:center}
   .home-hero .inner{width:100%}
   .jx-hero{position:absolute; top:0; right:0; bottom:0; width:72%; z-index:0;
@@ -58,11 +58,29 @@
 @media(max-width:900px){
   /* smaller on phones so the headline sits in three short lines */
   .home-hero h1{font-size:clamp(2.1rem,9vw,2.5rem)}
-  /* The field straddles the line between the hero and the next section, half in each one's padding. */
-  .home-hero{overflow:visible; padding-bottom:4.25rem}
-  .jx-hero{position:absolute; left:0; right:0; bottom:0; z-index:1; transform:translateY(50%)}
-  #problem{padding-top:4.25rem; border-top:0}
+  /* The field sits along the bottom of the navy hero, fading in from above. */
+  .home-hero{padding-bottom:0}
+  .jx-hero{position:relative; margin:2.75rem calc(-1 * var(--gutter)) 0;
+    -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 60%); mask-image:linear-gradient(180deg, transparent 0, #000 60%)}
+  .hero-cta{gap:1.25rem}
 }
+/* Hero buttons: gold Let's talk plus a secondary link */
+.hero-cta{margin-top:2.25rem; align-items:center; gap:1.5rem}
+/* Headline, lede and buttons rise in once on load */
+@media (prefers-reduced-motion: no-preference){
+  .home-hero h1, .home-hero .lede, .hero-cta{opacity:0; transform:translateY(14px); animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+  .home-hero .lede{animation-delay:.2s}
+  .hero-cta{animation-delay:.4s}
+  @keyframes rise{to{opacity:1; transform:none}}
+}
+/* One Let's talk at a time: the nav's button waits until the hero's has scrolled away, then slides in.
+   body.cta-in-hero is set by the script at the end of the page. */
+.rail > .btn, .mnav__cta{transition:transform .52s cubic-bezier(.2,.7,.2,1), opacity .4s ease, visibility 0s linear 0s}
+body.cta-in-hero .rail > .btn{transform:translateX(2.5rem); opacity:0; visibility:hidden; pointer-events:none;
+  transition:transform .4s ease, opacity .3s ease, visibility 0s linear .4s}
+body.cta-in-hero .mnav__cta{transform:translateY(-.75rem); opacity:0; visibility:hidden; pointer-events:none;
+  transition:transform .4s ease, opacity .3s ease, visibility 0s linear .4s}
+@media (prefers-reduced-motion: reduce){ .rail > .btn, .mnav__cta{transition:none !important} }
 
 /* Target: concentric gold rings on the right of the navy band, fading in from behind the copy. */
 #approach{position:relative; overflow:hidden}
@@ -103,6 +121,8 @@
 </style>
 </head>
 <body>
+<!-- Hide the nav's Let's talk before first paint while the hero's own button is on screen (see the script at the end). -->
+<script>document.body.classList.add('cta-in-hero')</script>
 
 <!-- Mobile navigation. Rendered <=1080px only. -->
 <div class="mnav" id="mnav">
@@ -147,12 +167,13 @@
   <a class="btn btn--primary" href="#lets-talk">Let's talk<svg class="btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12H20M13.2 5.2 20 12l-6.8 6.8"/></svg></a>
 </nav>
 
-<header class="band band--light home-hero" id="top">
+<header class="band band--dark home-hero" id="top">
   <div class="inner">
-    <h1>We do the work that makes AI work.</h1>
+    <h1>We do the work that<br class="br-wide"> makes AI work.</h1>
     <p class="lede">Cozelo turns your AI into an asset<br class="br-wide"> your competitors can&rsquo;t touch.</p>
+    <div class="btnrow hero-cta"><a class="btn btn--primary" href="#lets-talk">Let's talk<svg class="btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12H20M13.2 5.2 20 12l-6.8 6.8"/></svg></a><a class="textlink" href="/how-we-work/">See how we work &rarr;</a></div>
   </div>
-  <div class="jx jx-hero" data-motif="junctions" data-surface="white" data-seed="23" data-narrow-media="(max-width: 900px)"
+  <div class="jx jx-hero" data-motif="junctions" data-surface="navy" data-seed="23" data-narrow-media="(max-width: 900px)"
        data-opts='{"motion":true,"shapes":[{"type":"blob","x":0.64,"y":0.32,"n":14,"seed":3},{"type":"blob","x":0.9,"y":0.14,"n":9,"seed":5},{"type":"blob","x":0.91,"y":0.62,"n":8,"seed":11},{"type":"rect","x":0.47,"y":0.08,"w":2,"h":4,"holes":1},{"type":"chain","points":[[0.48,0.98],[0.54,0.84]]},{"type":"blob","x":0.82,"y":0.88,"n":4,"seed":8},{"type":"blob","x":0.97,"y":0.4,"n":5,"seed":2},{"type":"blob","x":0.66,"y":0.86,"n":5,"seed":9},{"type":"blob","x":0.74,"y":0.1,"n":4,"seed":4},{"type":"blob","x":0.4,"y":0.5,"n":4,"seed":6},{"type":"blob","x":0.56,"y":0.62,"n":6,"seed":12},{"type":"dot","x":0.52,"y":0.5,"snap":true},{"type":"dot","x":0.68,"y":0.66,"snap":true},{"type":"dot","x":0.8,"y":0.42,"snap":true},{"type":"dot","x":0.95,"y":0.9,"snap":true},{"type":"dot","x":0.6,"y":0.04,"snap":true},{"type":"dot","x":0.43,"y":0.72,"snap":true},{"type":"dot","x":0.78,"y":0.7,"snap":true}]}'
        data-opts-narrow='{"rows":4,"shapes":[{"type":"chain","points":[[10,3],[7,2],[5,1]]},{"type":"blob","x":7,"y":2,"n":3,"seed":5},{"type":"blob","x":15,"y":2,"n":4,"seed":2},{"type":"blob","x":2,"y":2,"n":3,"seed":7},{"type":"dot","x":12,"y":1},{"type":"dot","x":13,"y":3},{"type":"dot","x":4,"y":3}]}'></div>
 </header>
@@ -261,6 +282,62 @@
 </footer>
 
 <script src="/assets/site.js?v=21677f43"></script>
-<script src="/assets/motif.js?v=9ddb1f05"></script>
+<script src="/assets/motif.js?v=d469218c"></script>
+<script>
+(function(){
+  /* Cursor: the moving tiles near the pointer make a quarter turn. Their colour stays as it is,
+     and the fade mask is untouched; tiles on the faint side are left alone. Mouse/trackpad only,
+     never under reduced motion. */
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var wide = window.matchMedia('(min-width: 901px)');
+  var hero = document.querySelector('.home-hero'), f = document.querySelector('.jx-hero');
+  if (!hero || !f) return;
+  /* opacity of the field's fade mask at a point x (0..1 across the field), matching the CSS */
+  function alpha(x){ var st=[[0,0],[.28,.14],[.48,.45],[.70,1],[1,1]];
+    for (var i=1;i<st.length;i++) if (x<=st[i][0]) { var a=st[i-1], b=st[i]; return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]); } return 1; }
+  var last = 0, R = 110;
+  hero.addEventListener('pointermove', function(e){
+    if (!wide.matches) return;   /* the side-fading layout only */
+    var now = performance.now(); if (now - last < 80) return; last = now;
+    var fr = f.getBoundingClientRect();
+    f.querySelectorAll('.m-t').forEach(function(t){
+      if (t._busy) return;
+      var b = t.getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2,
+          dx = cx - e.clientX, dy = cy - e.clientY;
+      if (dx*dx + dy*dy > R*R) return;
+      if (alpha((cx - fr.left) / fr.width) < .4) return;
+      t._busy = 1; var a = (+t.getAttribute('data-a') || 0) + 90;
+      t.setAttribute('data-a', a); t.style.transform = 'rotate(' + a + 'deg)';
+      setTimeout(function(){ t._busy = 0; }, 1200);   /* one turn per tile at a time */
+    });
+  });
+})();
+(function(){
+  /* CTA hand-off. The nav's Let's talk shows once the hero's button has gone fully above the top
+     of the viewport, and hides again when it comes back. The state is worked out from the button's
+     position on every check (never from a one-off crossing event), so slow scrolls, fast flings,
+     jumps to an anchor, resizes and back/forward navigation all land in the right state. */
+  var heroBtn = document.querySelector('.hero-cta .btn');
+  if (!heroBtn) return;
+  var body = document.body, queued = false;
+  function check(){
+    queued = false;
+    /* the button's layout box, ignoring the load-in rise, which shifts it by up to 14px */
+    var top = heroBtn.offsetTop, el = heroBtn.offsetParent;
+    while (el) { top += el.offsetTop; el = el.offsetParent; }
+    var past = window.scrollY >= top + heroBtn.offsetHeight;
+    if (body.classList.contains('cta-in-hero') === past) body.classList.toggle('cta-in-hero', !past);
+  }
+  function queue(){ if (!queued) { queued = true; requestAnimationFrame(check); } }
+  check();
+  window.addEventListener('scroll', queue, {passive: true});
+  window.addEventListener('resize', queue);
+  window.addEventListener('load', check);
+  window.addEventListener('pageshow', check);
+  window.addEventListener('hashchange', check);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
+})();
+</script>
 </body>
 </html>
