@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Link-preview (Open Graph) card, 1200 x 630. Not part of the site: render it with
+     scripts/og/render.sh, which writes assets/og-card-*.png. ?site=co (cozelo.co, default) or
+     ?site=mkt (cozelomarketing.com). Copy comes from each site's home hero; keep it in step. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700;800&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#c9a245; --navy:#1b2f4b; --navy-deep:#14243b; --soft:#c3cad4;
+  --sans:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif; --serif:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0; width:1200px; height:630px; overflow:hidden; background:var(--navy)}
+.card{position:relative; width:1200px; height:630px; overflow:hidden; background:var(--navy); color:#fff}
+.card::before{content:""; position:absolute; inset:0 0 auto 0; height:10px; background:var(--gold); z-index:3}
+.jx{position:absolute; top:0; right:0; bottom:0; width:66%; z-index:0;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.14) 26%, rgba(0,0,0,.5) 46%, #000 68%);
+  mask-image:linear-gradient(90deg, transparent 0, rgba(0,0,0,.14) 26%, rgba(0,0,0,.5) 46%, #000 68%)}
+.jx svg{display:block}
+.copy{position:absolute; z-index:2; left:84px; top:0; bottom:0; width:760px;
+  display:flex; flex-direction:column; justify-content:center}
+.logo{position:absolute; z-index:2; left:84px; top:58px}
+.logo--word{width:150px; filter:brightness(0) invert(1)}
+.logo--badge{width:80px; height:80px}
+h1{font-family:var(--sans); font-weight:800; font-size:76px; line-height:1.02; letter-spacing:-.035em; margin:0}
+h1 .accent{color:var(--gold)}
+.lede{font-family:var(--serif); font-size:28px; line-height:1.4; color:var(--soft); margin:28px 0 0; max-width:600px}
+.url{position:absolute; z-index:2; left:84px; bottom:52px; font-family:var(--sans); font-weight:700;
+  font-size:24px; letter-spacing:.01em; color:var(--gold)}
+/* cozelomarketing.com: three-line headline, gold second half, like its hero */
+.mkt h1{font-size:68px}
+.mkt .copy{padding-top:56px}
+.co .copy{padding-top:24px}
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+<script>
+var SITES = {
+  co: {
+    logo: '<img class="logo logo--word" src="../../assets/logo-wordmark-navy.png" alt="">',
+    h1: 'We do the work that<br>makes <span class="accent">AI&nbsp;work.</span>',
+    lede: 'Cozelo turns your AI into an asset your competitors can&rsquo;t touch.',
+    url: 'cozelo.co',
+    seed: 23,
+    shapes: [{type:'blob',x:0.62,y:0.3,n:14,seed:3},{type:'blob',x:0.9,y:0.14,n:9,seed:5},
+      {type:'blob',x:0.9,y:0.66,n:8,seed:11},{type:'rect',x:0.46,y:0.1,w:2,h:4,holes:1},
+      {type:'blob',x:0.8,y:0.9,n:4,seed:8},{type:'blob',x:0.97,y:0.42,n:5,seed:2},
+      {type:'blob',x:0.62,y:0.84,n:5,seed:9},{type:'blob',x:0.74,y:0.08,n:4,seed:4},
+      {type:'dot',x:0.52,y:0.52,snap:true},{type:'dot',x:0.7,y:0.62,snap:true},
+      {type:'dot',x:0.8,y:0.42,snap:true},{type:'dot',x:0.96,y:0.92,snap:true},
+      {type:'dot',x:0.44,y:0.74,snap:true}]
+  },
+  mkt: {
+    logo: '<img class="logo logo--badge" src="https://cozelomarketing.com/assets/logo-cozelo-marketing-192.png" alt="">',
+    h1: 'Your instant<br><span class="accent">marketing<br>department.</span>',
+    lede: 'Senior fractional leadership, revenue-driven strategy and AI-native execution.',
+    url: 'cozelomarketing.com',
+    seed: 17,
+    shapes: [{type:'dot',x:3,y:3},{type:'chain',points:[[5,5],[8,8],[10,8],[13,11],[15,11],[18,14]]},
+      {type:'dot',x:10,y:4},{type:'dot',x:6,y:13}],
+    anchor: 'right'
+  }
+};
+var key = new URLSearchParams(location.search).get('site') || 'co', s = SITES[key];
+var opts = {shapes: s.shapes}; if (s.anchor) opts.anchor = s.anchor;
+var card = document.getElementById('card');
+card.className = 'card ' + key;
+card.innerHTML = s.logo +
+  '<div class="copy"><h1>' + s.h1 + '</h1><p class="lede">' + s.lede + '</p></div>' +
+  '<div class="url">' + s.url + '</div>' +
+  '<div class="jx" data-motif="junctions" data-surface="navy" data-seed="' + s.seed + '" data-opts=\'' + JSON.stringify(opts) + '\'></div>';
+</script>
+<script src="../../assets/motif.js"></script>
+</body>
+</html>
