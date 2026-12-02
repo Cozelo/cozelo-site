@@ -277,7 +277,10 @@
   function render(el) {
     place(el);
     var o0 = opts(el, el.clientWidth);
-    if (o0.rows) el.style.height = (tileSize() * o0.rows) + 'px';
+    /* rows sets the height (usually only in the narrow options). When the window widens past the
+       narrow breakpoint, drop that height again so the CSS can size the field. */
+    if (o0.rows) { el.style.height = (tileSize() * o0.rows) + 'px'; el._rowsH = true; }
+    else if (el._rowsH) { el.style.height = ''; el._rowsH = false; }
     var w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
     if (!w || !h || (el._w === w && el._h === h)) return;
     el._w = w; el._h = h;
